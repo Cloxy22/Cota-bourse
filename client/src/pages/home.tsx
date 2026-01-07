@@ -60,7 +60,7 @@ export default function Home() {
     setUserEmail("");
   };
 
-  const { data: popularStocks } = useQuery({
+  const { data: popularStocks } = useQuery<any[]>({
     queryKey: ['/api/stocks/popular'],
     enabled: isLoggedIn
   });
@@ -87,19 +87,28 @@ export default function Home() {
 
   if (!isLoggedIn) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Card className="w-full max-max-w-md mx-4">
-          <CardHeader>
-            <CardTitle className="text-2xl text-center">StockViewer</CardTitle>
+      <div className="flex items-center justify-center min-h-screen bg-slate-50 dark:bg-background">
+        <Card className="w-full max-w-md mx-4 shadow-lg border-0">
+          <CardHeader className="space-y-1">
+            <CardTitle className="text-3xl font-bold text-center text-slate-900">StockViewer</CardTitle>
+            <p className="text-center text-slate-500 text-sm">Suivez vos actions en temps réel</p>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleAuth} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" name="email" type="email" placeholder="votre@email.com" required data-testid="input-email" />
+                <Label htmlFor="email" className="text-slate-700">Adresse Email</Label>
+                <Input 
+                  id="email" 
+                  name="email" 
+                  type="email" 
+                  placeholder="votre@email.com" 
+                  required 
+                  className="h-11 bg-white border-slate-200 focus:ring-primary focus:border-primary"
+                  data-testid="input-email" 
+                />
               </div>
-              <Button type="submit" className="w-full" data-testid="button-login">
-                Se connecter / Créer un compte
+              <Button type="submit" className="w-full h-11 text-base font-medium transition-all hover:scale-[1.01]" data-testid="button-login">
+                Se connecter
               </Button>
             </form>
           </CardContent>
