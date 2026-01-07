@@ -28,17 +28,22 @@ export async function registerRoutes(
   });
 
   app.get('/api/stocks/search/:query', async (req, res) => {
-    const results = await yahooFinance.search(req.params.query);
-    const stocks = results.quotes
-      .filter(q => q.typeDisp === 'Equity')
-      .map(q => ({
-        symbol: q.symbol,
-        name: q.shortname || q.longname || q.symbol,
-        price: 0, // Search results don't include price, need separate quote
-        change: 0,
-        changePercent: 0
-      }));
-    res.json(stocks);
+    try {
+      const results = await yahooFinance.search(req.params.query);
+      const stocks = results.quotes
+        .filter((q: any) => q.typeDisp === 'Equity')
+        .map((q: any) => ({
+          symbol: q.symbol,
+          name: q.shortname || q.longname || q.symbol,
+          price: 0,
+          change: 0,
+          changePercent: 0
+        }));
+      res.json(stocks);
+    } catch (err: any) {
+      console.error("Search error:", err);
+      res.status(500).json({ message: 'Search failed', error: err.message });
+    }
   });
 
   app.get('/api/stocks/quote/:symbol', async (req, res) => {
@@ -54,24 +59,30 @@ export async function registerRoutes(
         price: quote.regularMarketPrice,
         change: quote.regularMarketChange,
         changePercent: quote.regularMarketChangePercent,
-        history: history.map(h => ({
+        history: history.map((h: any) => ({
           date: h.date.toISOString(),
           price: h.close
         }))
       });
-    } catch (err) {
-      res.status(404).json({ message: 'Stock not found' });
+    } catch (err: any) {
+      console.error("Quote error:", err);
+      res.status(404).json({ message: 'Stock not found', error: err.message });
     }
   });
 
   app.get(api.stocks.popular.path, async (req, res) => {
-    const POPULAR = ["AAPL", "TSLA", "MSFT", "AMZN", "GOOGL", "NVDA"];
-    const quotes = await Promise.all(POPULAR.map(s => yahooFinance.quote(s)));
-    res.json(quotes.map(q => ({
-      symbol: q.symbol,
-      price: q.regularMarketPrice,
-      change: q.regularMarketChange
-    })));
+    try {
+      const POPULAR = ["AAPL", "TSLA", "MSFT", "AMZN", "GOOGL", "NVDA"];
+      const quotes = await Promise.all(POPULAR.map(s => yahooFinance.quote(s)));
+      res.json(quotes.map((q: any) => ({
+        symbol: q.symbol,
+        price: q.regularMarketPrice,
+        change: q.regularMarketChange
+      })));
+    } catch (err: any) {
+      console.error("Popular stocks error:", err);
+      res.status(500).json({ message: 'Failed to fetch popular stocks', error: err.message });
+    }
   });
 
   return httpServer;
