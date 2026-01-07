@@ -87,27 +87,27 @@ export default function Home() {
 
   if (!isLoggedIn) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-50 dark:bg-background">
-        <Card className="w-full max-w-md mx-4 shadow-lg border-0">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-3xl font-bold text-center text-slate-900">StockViewer</CardTitle>
-            <p className="text-center text-slate-500 text-sm">Suivez vos actions en temps réel</p>
+      <div className="flex items-center justify-center min-h-screen bg-white">
+        <Card className="w-full max-w-md mx-4 shadow-xl border border-slate-100 bg-white">
+          <CardHeader className="space-y-2 pb-8">
+            <CardTitle className="text-4xl font-bold text-center text-slate-900 tracking-tight">StockViewer</CardTitle>
+            <p className="text-center text-slate-500 text-base">Suivez vos actions en temps réel</p>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleAuth} className="space-y-4">
+          <CardContent className="space-y-6">
+            <form onSubmit={handleAuth} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-slate-700">Adresse Email</Label>
+                <Label htmlFor="email" className="text-slate-700 font-medium">Adresse Email</Label>
                 <Input 
                   id="email" 
                   name="email" 
                   type="email" 
                   placeholder="votre@email.com" 
                   required 
-                  className="h-11 bg-white border-slate-200 focus:ring-primary focus:border-primary"
+                  className="h-12 bg-slate-50 border-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 placeholder:text-slate-400"
                   data-testid="input-email" 
                 />
               </div>
-              <Button type="submit" className="w-full h-11 text-base font-medium transition-all hover:scale-[1.01]" data-testid="button-login">
+              <Button type="submit" className="w-full h-12 text-lg font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md transition-all hover:shadow-lg active:scale-[0.98]" data-testid="button-login">
                 Se connecter
               </Button>
             </form>
@@ -118,136 +118,152 @@ export default function Home() {
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <header className="flex justify-between items-center gap-4 flex-wrap">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="text-primary w-8 h-8" />
-          <h1 className="text-2xl font-bold">StockViewer</h1>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-muted-foreground hidden sm:inline">{userEmail}</span>
-          <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2" data-testid="button-logout">
-            <LogOut className="w-4 h-4" />
-            Déconnexion
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="p-6 max-w-7xl mx-auto space-y-6">
+        <header className="flex justify-between items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-2 text-blue-600">
+            <TrendingUp className="w-8 h-8" />
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">StockViewer</h1>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-slate-500 font-medium hidden sm:inline">{userEmail}</span>
+            <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2 text-slate-600 hover:text-red-600 hover:bg-red-50" data-testid="button-logout">
+              <LogOut className="w-4 h-4" />
+              Déconnexion
+            </Button>
+          </div>
+        </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Rechercher une action (ex: AAPL, Tesla...)"
-                  className="pl-9"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  data-testid="input-search"
-                />
-              </div>
-              {searchResults && searchResults.length > 0 && (
-                <div className="mt-4 border rounded-md divide-y overflow-hidden">
-                  {searchResults.map((stock: any) => (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="border-0 shadow-sm">
+              <CardContent className="pt-6">
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <Input
+                    placeholder="Rechercher une action (ex: AAPL, Tesla...)"
+                    className="pl-9 h-11 bg-slate-50 border-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    data-testid="input-search"
+                  />
+                </div>
+                {searchResults && searchResults.length > 0 && (
+                  <div className="mt-4 border border-slate-200 rounded-lg divide-y divide-slate-100 overflow-hidden bg-white shadow-sm">
+                    {searchResults.map((stock: any) => (
+                      <button
+                        key={stock.symbol}
+                        className="w-full text-left p-4 hover:bg-slate-50 flex justify-between items-center transition-colors group"
+                        onClick={() => {
+                          setSelectedStock(stock.symbol);
+                          setSearchQuery("");
+                        }}
+                        data-testid={`stock-item-${stock.symbol}`}
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900 group-hover:text-blue-600">{stock.symbol}</div>
+                          <div className="text-sm text-slate-500">{stock.name}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {quote && (
+              <Card className="animate-in fade-in slide-in-from-bottom-4 border-0 shadow-md">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 border-b border-slate-50">
+                  <CardTitle className="flex items-baseline gap-2">
+                    <span className="text-3xl font-bold text-slate-900 tracking-tight">{quote.symbol}</span>
+                    <span className="text-lg text-slate-500 font-normal">{quote.name}</span>
+                  </CardTitle>
+                  <div className={`flex flex-col items-end`}>
+                    <div className="text-3xl font-bold text-slate-900">
+                      {quote.price.toFixed(2)} $
+                    </div>
+                    <div className={`flex items-center gap-1 text-sm font-semibold ${quote.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {quote.change >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+                      {quote.change >= 0 ? '+' : ''}{quote.change.toFixed(2)} ({quote.changePercent.toFixed(2)}%)
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-6">
+                  <div className="h-[350px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={quote.history}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                        <XAxis 
+                          dataKey="date" 
+                          hide 
+                        />
+                        <YAxis 
+                          domain={['auto', 'auto']}
+                          stroke="#94a3b8"
+                          fontSize={12}
+                          tickFormatter={(val) => `$${val}`}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <Tooltip 
+                          contentStyle={{ 
+                            backgroundColor: '#ffffff', 
+                            border: 'none', 
+                            borderRadius: '8px',
+                            boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                          }}
+                          itemStyle={{ color: '#2563eb', fontWeight: 'bold' }}
+                          labelStyle={{ color: '#64748b', marginBottom: '4px' }}
+                          formatter={(val: number) => [`$${val.toFixed(2)}`, 'Prix']}
+                          labelFormatter={(label) => new Date(label).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
+                        />
+                        <Line 
+                          type="monotone" 
+                          dataKey="price" 
+                          stroke="#2563eb" 
+                          strokeWidth={3} 
+                          dot={false}
+                          activeDot={{ r: 6, strokeWidth: 0 }}
+                          animationDuration={1000}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          <div className="space-y-6">
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="pb-3 border-b border-slate-50">
+                <CardTitle className="flex items-center gap-2 text-lg text-slate-800">
+                  <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+                  Actions Populaires
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="divide-y divide-slate-50">
+                  {popularStocks?.map((stock: any) => (
                     <button
                       key={stock.symbol}
-                      className="w-full text-left p-3 hover:bg-accent flex justify-between items-center transition-colors"
-                      onClick={() => {
-                        setSelectedStock(stock.symbol);
-                        setSearchQuery("");
-                      }}
-                      data-testid={`stock-item-${stock.symbol}`}
+                      className="w-full flex justify-between items-center p-4 hover:bg-slate-50 transition-colors group"
+                      onClick={() => setSelectedStock(stock.symbol)}
+                      data-testid={`popular-stock-${stock.symbol}`}
                     >
-                      <div>
-                        <div className="font-bold">{stock.symbol}</div>
-                        <div className="text-sm text-muted-foreground">{stock.name}</div>
+                      <span className="font-bold text-slate-700 group-hover:text-blue-600">{stock.symbol}</span>
+                      <div className="text-right">
+                        <div className="font-bold text-slate-900">{stock.price.toFixed(2)} $</div>
+                        <div className={`text-xs font-semibold ${stock.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          {stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)}
+                        </div>
                       </div>
                     </button>
                   ))}
                 </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {quote && (
-            <Card className="animate-in fade-in slide-in-from-bottom-4">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle>
-                  <span className="text-2xl font-bold">{quote.symbol}</span>
-                  <span className="ml-2 text-muted-foreground font-normal">{quote.name}</span>
-                </CardTitle>
-                <div className={`flex items-center gap-1 text-lg font-semibold ${quote.change >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                  {quote.change >= 0 ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
-                  {quote.price.toFixed(2)} $
-                  <span className="text-sm ml-1">({quote.changePercent.toFixed(2)}%)</span>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[300px] w-full mt-4">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={quote.history}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                      <XAxis 
-                        dataKey="date" 
-                        hide 
-                      />
-                      <YAxis 
-                        domain={['auto', 'auto']}
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={12}
-                        tickFormatter={(val) => `$${val}`}
-                      />
-                      <Tooltip 
-                        contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))' }}
-                        itemStyle={{ color: 'hsl(var(--primary))' }}
-                        labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
-                        formatter={(val: number) => [`$${val.toFixed(2)}`, 'Prix']}
-                        labelFormatter={(label) => new Date(label).toLocaleDateString()}
-                      />
-                      <Line 
-                        type="monotone" 
-                        dataKey="price" 
-                        stroke="hsl(var(--primary))" 
-                        strokeWidth={2} 
-                        dot={false}
-                        animationDuration={1000}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
               </CardContent>
             </Card>
-          )}
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Star className="w-5 h-5 text-yellow-500" />
-                Actions Populaires
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {popularStocks?.map((stock: any) => (
-                <button
-                  key={stock.symbol}
-                  className="w-full flex justify-between items-center p-2 rounded-md hover:bg-accent transition-colors"
-                  onClick={() => setSelectedStock(stock.symbol)}
-                  data-testid={`popular-stock-${stock.symbol}`}
-                >
-                  <span className="font-semibold">{stock.symbol}</span>
-                  <div className="text-right">
-                    <div className="font-medium">{stock.price.toFixed(2)} $</div>
-                    <div className={`text-xs ${stock.change >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                      {stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </CardContent>
-          </Card>
+          </div>
         </div>
       </div>
     </div>
