@@ -4,6 +4,16 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import yahooFinance from 'yahoo-finance2';
 
+// In yahoo-finance2 v2+, the default export might be the class itself
+// or a pre-instantiated object. The error "Call new YahooFinance() first"
+// suggest we need to instantiate it.
+let yf: any;
+try {
+  yf = new (yahooFinance as any)();
+} catch (e) {
+  yf = yahooFinance;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -29,9 +39,9 @@ export async function registerRoutes(
 
   app.get('/api/stocks/search/:query', async (req, res) => {
     try {
-      const results = await yahooFinance.search(req.params.query);
+      const results = await yf.search(req.params.query);
       const stocks = results.quotes
-        .filter((q: any) => q.typeDisp === 'Equity')
+        .filter((q: any) => q.typeDisp === 'Equity' || q.quoteType === 'EQUITY')
         .map((q: any) => ({
           symbol: q.symbol,
           name: q.shortname || q.longname || q.symbol,
@@ -48,8 +58,8 @@ export async function registerRoutes(
 
   app.get('/api/stocks/quote/:symbol', async (req, res) => {
     try {
-      const quote = await yahooFinance.quote(req.params.symbol);
-      const history = await yahooFinance.historical(req.params.symbol, {
+      const quote = await yf.quote(req.params.symbol);
+      const history = await yf.historical(req.params.symbol, {
         period1: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 7 days
       });
 
@@ -59,8 +69,8 @@ export async function registerRoutes(
         price: quote.regularMarketPrice,
         change: quote.regularMarketChange,
         changePercent: quote.regularMarketChangePercent,
-        history: history.map((h: any) => ({
-          date: h.date.toISOString(),
+        history: (history || []).map((h: any) => ({
+          date: h.date instanceof Date ? h.date.toISOString() : h.date,
           price: h.close
         }))
       });
@@ -73,7 +83,7 @@ export async function registerRoutes(
   app.get(api.stocks.popular.path, async (req, res) => {
     try {
       const POPULAR = ["AAPL", "TSLA", "MSFT", "AMZN", "GOOGL", "NVDA"];
-      const quotes = await Promise.all(POPULAR.map(s => yahooFinance.quote(s)));
+      const quotes = await Promise.all(POPULAR.map(s => yf.quote(s)));
       res.json(quotes.map((q: any) => ({
         symbol: q.symbol,
         price: q.regularMarketPrice,
