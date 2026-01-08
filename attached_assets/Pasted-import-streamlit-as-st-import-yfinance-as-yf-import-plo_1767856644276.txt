@@ -1,0 +1,256 @@
+import streamlit as st
+import yfinance as yf
+import plotly.graph_objects as go
+from datetime import datetime, timedelta
+
+# --- Configuration de la page ---
+st.set_page_config(
+    page_title="StockViewer",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# --- CSS pour le design et le défilement horizontal (swipe) ---
+st.markdown("""
+    <style>
+    /* Général */
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f0f2f6;
+    }
+    .stApp {
+        background-color: #f0f2f6;
+    }
+
+    /* Titres */
+    h1, h2, h3 {
+        color: #1a1a1a;
+    }
+
+    /* Conteneur de défilement horizontal */
+    .scroll-container {
+        display: flex;
+        overflow-x: auto;
+        gap: 15px; /* Espace entre les cartes */
+        padding: 15px 0; /* Padding vertical pour le scroll */
+        -webkit-overflow-scrolling: touch; /* Améliore le scroll sur iOS */
+        scrollbar-width: none; /* Cache la barre de défilement sur Firefox */
+    }
+    .scroll-container::-webkit-scrollbar {
+        display: none; /* Cache la barre de défilement sur Chrome/Safari */
+    }
+
+    /* Carte d'action */
+    .stock-card {
+        flex: 0 0 auto; /* Empêche les cartes de rétrécir */
+        width: 170px; /* Largeur fixe pour les cartes */
+        background-color: #ffffff;
+        padding: 15px;
+        border-radius: 18px; /* Bords plus arrondis */
+        box-shadow: 0 6px 15px rgba(0,0,0,0.08); /* Ombre plus prononcée */
+        text-align: center;
+        border: 1px solid #e0e0e0;
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer; /* Indique que la carte est cliquable */
+    }
+    .stock-card:hover {
+        transform: translateY(-5px); /* Effet de soulèvement au survol */
+        box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+    }
+    .stock-card img {
+        width: 50px; /* Taille des logos */
+        height: 50px;
+        border-radius: 10px; /* Bords arrondis pour les logos */
+        margin-bottom: 10px;
+        object-fit: contain; /* S'assure que le logo entier est visible */
+    }
+    .stock-card h4 {
+        margin: 5px 0;
+        color: #333333;
+        font-size: 1.2em;
+    }
+    .stock-card .price {
+        font-size: 1.4em;
+        font-weight: bold;
+        color: #1a1a1a;
+        margin-bottom: 5px;
+    }
+    .stock-card .change {
+        font-size: 1em;
+        font-weight: 600;
+    }
+    .positive {
+        color: #28a745; /* Vert pour la hausse */
+    }
+    .negative {
+        color: #dc3545; /* Rouge pour la baisse */
+    }
+    .stButton>button {
+        display: none; /* Cache le bouton Streamlit par défaut */
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+# --- Fonction pour récupérer les données et les logos ---
+@st.cache_data(ttl=600) # Cache les données pour 10 minutes
+def get_stock_data(ticker):
+    try:
+        stock = yf.Ticker(ticker)
+        info = stock.fast_info
+        hist = stock.history(period="1d") # Récupère la donnée la plus récente
+        
+        # Vérifie si les données sont disponibles
+        if 'last_price' in info and not hist.empty:
+            current_price = info['last_price']
+            # Calcule la variation par rapport à la clôture de la veille
+            prev_close = hist['Close'].iloc[0]
+            change = current_price - prev_close
+            change_percent = (change / prev_close) * 100 if prev_close else 0
+
+            return {
+                'price': current_price,
+                'change': change,
+                'change_percent': change_percent,
+                'logo_url': f"https://logo.clearbit.com/{ticker.lower().replace('-', '')}.com" # Génère l'URL du logo
+            }
+        return None
+    except Exception as e:
+        # st.error(f"Erreur pour {ticker}: {e}") # Décommenter pour debug
+        return None
+
+# --- Liste des actions populaires et gestion de l'état ---
+popular_tickers = {
+    'AAPL': 'Apple Inc.',
+    'TSLA': 'Tesla Inc.',
+    'MSFT': 'Microsoft Corp.',
+    'AMZN': 'Amazon.com Inc.',
+    'GOOGL': 'Alphabet Inc. (Class A)',
+    'NVDA': 'NVIDIA Corp.',
+    'BTC-USD': 'Bitcoin (USD)', # Exemple de crypto
+    'SPG': 'Simon Property Group'
+}
+
+if 'selected_ticker' not in st.session_state:
+    st.session_state['selected_ticker'] = 'AAPL' # Action par défaut
+
+# --- Interface utilisateur ---
+st.title("📈 StockViewer")
+
+# Barre de recherche
+search_query = st.text_input("🔍 Rechercher une action (ex: NVDA)", "").upper()
+if search_query:
+    st.session_state['selected_ticker'] = search_query
+else:
+    # Réinitialise si la recherche est vide et qu'il n'y a pas d'autre sélection
+    if st.session_state['selected_ticker'] not in popular_tickers:
+        st.session_state['selected_ticker'] = 'AAPL' # Reviens à la valeur par défaut si l'action recherchée n'est plus là
+
+st.subheader("⭐ Actions Populaires")
+
+# Conteneur pour le défilement horizontal des cartes
+st.markdown('<div class="scroll-container">', unsafe_allow_html=True)
+
+for ticker, name in popular_tickers.items():
+    data = get_stock_data(ticker)
+    if data:
+        price_color_class = "positive" if data['change'] >= 0 else "negative"
+        price_prefix = "+" if data['change'] >= 0 else ""
+
+        # HTML pour la carte cliquable
+        card_html = f"""
+        <div class="stock-card" onclick="document.querySelector('.stButton button[key=\\'{ticker}_card_select\\']').click()">
+            <img src="{data['logo_url']}" alt="{ticker} Logo">
+            <h4>{ticker}</h4>
+            <div class="price">{data['price']:.2f} $</div>
+            <div class="change {price_color_class}">
+                {price_prefix}{data['change']:.2f} ({price_prefix}{data['change_percent']:.2f}%)
+            </div>
+        </div>
+        """
+        st.markdown(card_html, unsafe_allow_html=True)
+        # Un bouton invisible pour capturer le clic de la carte HTML
+        st.button("", key=f"{ticker}_card_select", on_click=lambda t=ticker: st.session_state.update({'selected_ticker': t}))
+    else:
+        # Affiche une carte simplifiée si les données ne sont pas disponibles
+        st.markdown(f"""
+        <div class="stock-card">
+            <h4>{ticker}</h4>
+            <p>Non disponible</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+st.markdown('</div>', unsafe_allow_html=True) # Ferme le conteneur de défilement
+
+st.divider()
+
+# --- Affichage du graphique détaillé ---
+st.subheader(f"📊 Graphique de {st.session_state['selected_ticker']}")
+
+# Choix de la période pour le graphique détaillé
+timeframe_options = {
+    "1 Jour": "1d",
+    "5 Jours": "5d",
+    "1 Mois": "1mo",
+    "3 Mois": "3mo",
+    "6 Mois": "6mo",
+    "1 An": "1y",
+    "5 Ans": "5y",
+    "Max": "max"
+}
+selected_timeframe_label = st.sidebar.selectbox("Période du graphique :", list(timeframe_options.keys()), index=4) # 1 An par défaut
+selected_timeframe = timeframe_options[selected_timeframe_label]
+
+@st.cache_data(ttl=3600) # Cache les données historiques plus longtemps
+def get_historical_data(ticker, period):
+    return yf.download(ticker, period=period)
+
+chart_data = get_historical_data(st.session_state['selected_ticker'], selected_timeframe)
+
+if not chart_data.empty:
+    fig = go.Figure(data=[go.Candlestick(
+        x=chart_data.index,
+        open=chart_data['Open'],
+        high=chart_data['High'],
+        low=chart_data['Low'],
+        close=chart_data['Close'],
+        name=st.session_state['selected_ticker']
+    )])
+
+    fig.update_layout(
+        xaxis_rangeslider_visible=False,
+        title=f"{st.session_state['selected_ticker']} - Prix Historique",
+        yaxis_title="Prix ($)",
+        template="plotly_white",
+        height=500,
+        margin=dict(l=20, r=20, t=60, b=20)
+    )
+    st.plotly_chart(fig, use_container_width=True)
+else:
+    st.error(f"Impossible de récupérer les données historiques pour {st.session_state['selected_ticker']}. Veuillez vérifier le symbole.")
+
+# --- Infos clés sous le graphique ---
+st.subheader("Informations Clés")
+detailed_info = yf.Ticker(st.session_state['selected_ticker']).info
+
+col1, col2, col3 = st.columns(3)
+if 'regularMarketPreviousClose' in detailed_info:
+    col1.metric("Clôture Précédente", f"{detailed_info['regularMarketPreviousClose']:.2f} $")
+if 'open' in detailed_info:
+    col2.metric("Ouverture", f"{detailed_info['open']:.2f} $")
+if 'volume' in detailed_info:
+    col3.metric("Volume", f"{detailed_info['volume']:,}")
+
+if 'marketCap' in detailed_info:
+    st.metric("Capitalisation Boursière", f"{detailed_info['marketCap'] / 1_000_000_000:.2f} Milliards $")
+
+# --- Instructions pour lancer ---
+st.sidebar.markdown("---")
+st.sidebar.markdown("**Comment lancer cette application :**")
+st.sidebar.markdown("1. Ouvre le **Shell** de Replit.")
+st.sidebar.markdown("2. Tape : `streamlit run main.py`")
+st.sidebar.markdown("3. L'application s'ouvrira dans un nouvel onglet.")

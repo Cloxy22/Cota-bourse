@@ -53,6 +53,7 @@ export async function registerRoutes(
       const quote = await yf.quote(symbol);
       const history = await yf.historical(symbol, {
         period1: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
+        period2: new Date(),
       });
 
       res.json({
@@ -62,6 +63,9 @@ export async function registerRoutes(
         change: quote.regularMarketChange,
         changePercent: quote.regularMarketChangePercent,
         volume: quote.regularMarketVolume,
+        previousClose: quote.regularMarketPreviousClose,
+        open: quote.regularMarketOpen,
+        marketCap: quote.marketCap,
         history: (history || []).map((h: any) => ({
           date: h.date instanceof Date ? h.date.toISOString() : h.date,
           price: h.close
@@ -75,12 +79,14 @@ export async function registerRoutes(
 
   app.get(api.stocks.popular.path, async (req, res) => {
     try {
-      const POPULAR = ["AAPL", "TSLA", "MSFT", "AMZN", "GOOGL", "BTC-USD"];
+      const POPULAR = ["AAPL", "TSLA", "MSFT", "AMZN", "GOOGL", "NVDA", "BTC-USD", "SPG"];
       const quotes = await Promise.all(POPULAR.map(s => yf.quote(s).catch(() => null)));
       res.json(quotes.filter(Boolean).map((q: any) => ({
         symbol: q.symbol,
         price: q.regularMarketPrice,
-        change: q.regularMarketChange
+        change: q.regularMarketChange,
+        changePercent: q.regularMarketChangePercent,
+        logoUrl: `https://logo.clearbit.com/${q.symbol.toLowerCase().split('-')[0]}.com`
       })));
     } catch (err: any) {
       console.error("Popular stocks error:", err);

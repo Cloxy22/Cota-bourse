@@ -3,23 +3,23 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Search, TrendingUp, Star, LogOut, TrendingDown, BarChart3 } from "lucide-react";
+import { Search, TrendingUp, Star, LogOut, TrendingDown, BarChart3, Info } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  AreaChart,
-  Area,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  AreaChart,
+  Area
 } from "recharts";
 
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userEmail, setUserEmail] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStock, setSelectedStock] = useState<string | null>("BTC-USD");
+  const [selectedStock, setSelectedStock] = useState<string | null>("AAPL");
 
   useEffect(() => {
     const savedUser = localStorage.getItem("activeUser");
@@ -60,11 +60,12 @@ export default function Home() {
     enabled: isLoggedIn && searchQuery.length > 1
   });
 
-  const { data: quote, isLoading: isLoadingQuote } = useQuery({
+  const { data: quote, isLoading: isLoadingQuote, isError } = useQuery({
     queryKey: ['/api/stocks/quote', selectedStock],
     queryFn: async () => {
       if (!selectedStock) return null;
       const res = await fetch(`/api/stocks/quote/${selectedStock}`);
+      if (!res.ok) throw new Error('Failed to fetch quote');
       return res.json();
     },
     enabled: isLoggedIn && !!selectedStock
@@ -113,108 +114,109 @@ export default function Home() {
             <div className="bg-blue-600 p-2 rounded-lg shadow-blue-200 shadow-lg">
               <TrendingUp className="w-6 h-6 text-white" />
             </div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tighter">STOCKVIEWER</h1>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tighter uppercase">STOCKVIEWER</h1>
           </div>
           <div className="flex items-center gap-6">
-            <div className="hidden md:flex flex-col items-end">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Utilisateur</span>
-              <span className="text-sm text-slate-700 font-bold">{userEmail}</span>
+            <div className="relative group min-w-[300px]">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+              <Input
+                placeholder="Rechercher (ex: NVDA)"
+                className="pl-10 h-11 bg-slate-50 border-slate-100 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 rounded-xl transition-all"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                data-testid="input-search"
+              />
+              {searchResults && searchResults.length > 0 && (
+                <div className="absolute left-0 right-0 mt-2 border border-slate-100 rounded-xl divide-y divide-slate-50 overflow-hidden bg-white shadow-2xl z-[100]">
+                  {searchResults.map((stock: any) => (
+                    <button
+                      key={stock.symbol}
+                      className="w-full text-left p-4 hover:bg-blue-50 flex justify-between items-center transition-all group"
+                      onClick={() => {
+                        setSelectedStock(stock.symbol);
+                        setSearchQuery("");
+                      }}
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-black text-slate-900 group-hover:text-blue-600">{stock.symbol}</span>
+                        <span className="text-xs text-slate-400 font-bold truncate max-w-[200px]">{stock.name}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-            <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2 text-slate-500 font-bold hover:text-rose-600 hover:bg-rose-50 rounded-xl px-4 py-6 transition-all" data-testid="button-logout">
+            <Button variant="ghost" size="sm" onClick={handleLogout} className="text-slate-500 font-bold hover:text-rose-600 hover:bg-rose-50 rounded-xl" data-testid="button-logout">
               <LogOut className="w-5 h-5" />
-              DÉCONNEXION
             </Button>
           </div>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          <div className="lg:col-span-3 space-y-8">
-            <Card className="border-0 shadow-xl rounded-2xl overflow-visible bg-white relative z-50">
-              <CardContent className="p-6">
-                <div className="relative group">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
-                  <Input
-                    placeholder="Rechercher une action ou crypto (ex: TSLA, AAPL, BTC-USD...)"
-                    className="pl-12 h-14 bg-slate-50 border-slate-100 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-lg rounded-xl transition-all font-medium"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    data-testid="input-search"
-                  />
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 text-slate-500">
+            <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+            <h2 className="text-sm font-black uppercase tracking-[0.2em]">Actions Populaires</h2>
+          </div>
+          <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide no-scrollbar -mx-6 px-6">
+            {popularStocks?.map((stock: any) => (
+              <button
+                key={stock.symbol}
+                onClick={() => setSelectedStock(stock.symbol)}
+                className={`flex-none w-44 bg-white p-5 rounded-3xl shadow-sm border ${selectedStock === stock.symbol ? 'border-blue-500 ring-4 ring-blue-500/10' : 'border-slate-100'} hover:shadow-xl transition-all group text-center flex flex-col items-center gap-3`}
+              >
+                <div className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center overflow-hidden border border-slate-50">
+                  <img src={stock.logoUrl} alt={stock.symbol} className="w-8 h-8 object-contain" onError={(e) => { (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${stock.symbol}&background=random`; }} />
                 </div>
-                {searchResults && searchResults.length > 0 && (
-                  <div className="absolute left-6 right-6 mt-2 border border-slate-100 rounded-2xl divide-y divide-slate-50 overflow-hidden bg-white shadow-2xl z-50">
-                    {searchResults.map((stock: any) => (
-                      <button
-                        key={stock.symbol}
-                        className="w-full text-left p-5 hover:bg-blue-50 flex justify-between items-center transition-all group"
-                        onClick={() => {
-                          setSelectedStock(stock.symbol);
-                          setSearchQuery("");
-                        }}
-                        data-testid={`stock-item-${stock.symbol}`}
-                      >
-                        <div className="flex flex-col">
-                          <div className="font-black text-xl text-slate-900 group-hover:text-blue-600 transition-colors tracking-tight">{stock.symbol}</div>
-                          <div className="text-sm text-slate-400 font-bold uppercase tracking-wider">{stock.name}</div>
-                        </div>
-                        <TrendingUp className="w-5 h-5 text-slate-200 group-hover:text-blue-400 transition-all opacity-0 group-hover:opacity-100" />
-                      </button>
-                    ))}
+                <div className="space-y-1">
+                  <div className="font-black text-lg text-slate-900 tracking-tighter">{stock.symbol}</div>
+                  <div className="font-black text-slate-900">{stock.price?.toFixed(2)} $</div>
+                  <div className={`text-xs font-black ${stock.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {stock.change >= 0 ? '+' : ''}{stock.change?.toFixed(2)} ({stock.changePercent?.toFixed(2)}%)
                   </div>
-                )}
-              </CardContent>
-            </Card>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
 
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
             {quote ? (
-              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-5xl font-black text-slate-900 tracking-tighter">{quote.symbol}</h2>
-                      <div className="bg-slate-200 px-2 py-1 rounded-md text-xs font-black text-slate-500 uppercase tracking-widest">
-                        Live
-                      </div>
+              <div className="space-y-8">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  <div className="flex items-center gap-6">
+                    <div className="w-20 h-20 rounded-[2rem] bg-white shadow-xl flex items-center justify-center border border-slate-50 overflow-hidden">
+                      <img src={`https://logo.clearbit.com/${quote.symbol?.toLowerCase().split('-')[0]}.com`} alt={quote.symbol} className="w-12 h-12 object-contain" onError={(e) => { (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${quote.symbol}&background=random`; }} />
                     </div>
-                    <p className="text-xl text-slate-400 font-bold tracking-tight">{quote.name}</p>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-5xl font-black text-slate-900 tracking-tighter">{quote.symbol}</h2>
+                        <span className="bg-emerald-500 w-2 h-2 rounded-full animate-pulse" />
+                      </div>
+                      <p className="text-xl text-slate-400 font-bold tracking-tight">{quote.name}</p>
+                    </div>
                   </div>
                   
-                  <div className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-50 flex flex-col items-end min-w-[240px]">
+                  <div className="text-right">
                     <div className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Prix Actuel</div>
                     <div className="text-5xl font-black text-slate-900 tracking-tighter">
-                      {quote.price?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $
+                      {quote.price?.toLocaleString('en-US', { minimumFractionDigits: 2 })} $
                     </div>
-                    <div className={`flex items-center gap-2 mt-2 px-3 py-1 rounded-full text-lg font-black ${quote.change >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                    <div className={`flex items-center justify-end gap-2 mt-2 font-black ${quote.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {quote.change >= 0 ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
                       {quote.change >= 0 ? '+' : ''}{quote.change?.toFixed(2)} ({quote.changePercent?.toFixed(2)}%)
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Card className="border-0 shadow-md bg-white rounded-2xl p-4">
-                    <div className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Volume</div>
-                    <div className="text-xl font-black text-slate-800">
-                      {quote.volume ? quote.volume.toLocaleString() : 'N/A'}
-                    </div>
-                  </Card>
-                  <Card className="border-0 shadow-md bg-white rounded-2xl p-4">
-                    <div className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Performance (An)</div>
-                    <div className="text-xl font-black text-emerald-600">+12.4%</div>
-                  </Card>
-                  <Card className="border-0 shadow-md bg-white rounded-2xl p-4">
-                    <div className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Cap. Boursière</div>
-                    <div className="text-xl font-black text-slate-800">Large Cap</div>
-                  </Card>
-                </div>
-
-                <Card className="border-0 shadow-2xl rounded-[2rem] overflow-hidden bg-white p-2">
-                  <CardContent className="p-6">
-                    <div className="h-[450px] w-full">
+                <Card className="border-0 shadow-2xl rounded-[2.5rem] overflow-hidden bg-white">
+                  <CardContent className="p-8">
+                    <div className="h-[400px] w-full">
                       <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={quote.history}>
+                        <AreaChart data={quote.history || []}>
                           <defs>
                             <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15}/>
+                              <stop offset="5%" stopColor="#2563eb" stopOpacity={0.1}/>
                               <stop offset="95%" stopColor="#2563eb" stopOpacity={0}/>
                             </linearGradient>
                           </defs>
@@ -230,15 +232,14 @@ export default function Home() {
                             tickFormatter={(val) => `$${val.toLocaleString()}`}
                             axisLine={false}
                             tickLine={false}
-                            dx={-10}
                           />
                           <Tooltip 
                             contentStyle={{ 
                               backgroundColor: '#ffffff', 
                               border: 'none', 
-                              borderRadius: '16px',
-                              boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
-                              padding: '16px'
+                              borderRadius: '24px',
+                              boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.25)',
+                              padding: '24px'
                             }}
                             itemStyle={{ color: '#2563eb', fontWeight: '900', fontSize: '1.2rem' }}
                             labelStyle={{ color: '#64748b', fontWeight: 'bold', marginBottom: '8px' }}
@@ -264,46 +265,50 @@ export default function Home() {
               <div className="h-96 flex items-center justify-center">
                 <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-600"></div>
               </div>
+            ) : isError ? (
+              <div className="h-96 flex flex-col items-center justify-center gap-4 text-slate-400">
+                <Info className="w-12 h-12" />
+                <p className="font-black uppercase tracking-widest text-sm">Impossible de charger les données pour ce symbole</p>
+                <Button onClick={() => setSelectedStock("AAPL")} variant="outline" className="rounded-xl font-bold uppercase tracking-widest text-xs h-10">Retour à AAPL</Button>
+              </div>
             ) : null}
           </div>
 
           <div className="space-y-8">
-            <Card className="border-0 shadow-xl rounded-2xl bg-white overflow-hidden">
-              <CardHeader className="pb-4 border-b border-slate-50 bg-slate-50/50">
-                <CardTitle className="flex items-center gap-2 text-sm font-black text-slate-500 uppercase tracking-[0.2em]">
-                  <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-                  MARCHÉ POPULAIRE
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="divide-y divide-slate-50">
-                  {popularStocks?.map((stock: any) => (
-                    <button
-                      key={stock.symbol}
-                      className="w-full flex justify-between items-center p-5 hover:bg-slate-50 transition-all group"
-                      onClick={() => setSelectedStock(stock.symbol)}
-                      data-testid={`popular-stock-${stock.symbol}`}
-                    >
-                      <span className="font-black text-lg text-slate-700 group-hover:text-blue-600 transition-colors tracking-tight">{stock.symbol}</span>
-                      <div className="text-right">
-                        <div className="font-black text-slate-900">{stock.price?.toLocaleString('en-US', { minimumFractionDigits: 2 })} $</div>
-                        <div className={`text-xs font-black ${stock.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                          {stock.change >= 0 ? '+' : ''}{stock.change?.toFixed(2)}
-                        </div>
-                      </div>
-                    </button>
-                  ))}
+            <Card className="border-0 shadow-xl rounded-[2rem] bg-white p-6">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="bg-slate-100 p-2 rounded-xl">
+                  <Info className="w-5 h-5 text-slate-500" />
                 </div>
-              </CardContent>
+                <h3 className="text-lg font-black tracking-tighter uppercase">Informations Clés</h3>
+              </div>
+              <div className="space-y-6">
+                <div className="flex justify-between items-center p-4 rounded-2xl bg-slate-50">
+                  <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Ouverture</span>
+                  <span className="font-black text-slate-900">{quote?.open?.toFixed(2)} $</span>
+                </div>
+                <div className="flex justify-between items-center p-4 rounded-2xl bg-slate-50">
+                  <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Clôture Préc.</span>
+                  <span className="font-black text-slate-900">{quote?.previousClose?.toFixed(2)} $</span>
+                </div>
+                <div className="flex justify-between items-center p-4 rounded-2xl bg-slate-50">
+                  <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Volume</span>
+                  <span className="font-black text-slate-900">{quote?.volume?.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between items-center p-4 rounded-2xl bg-slate-50">
+                  <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Cap. Boursière</span>
+                  <span className="font-black text-slate-900">{quote?.marketCap ? (quote.marketCap / 1_000_000_000).toFixed(2) + 'B $' : 'N/A'}</span>
+                </div>
+              </div>
             </Card>
 
-            <Card className="border-0 shadow-lg bg-blue-600 rounded-2xl p-6 text-white overflow-hidden relative">
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-blue-600 to-blue-700 rounded-[2rem] p-8 text-white relative overflow-hidden group">
               <div className="relative z-10 space-y-4">
-                <BarChart3 className="w-10 h-10 opacity-50" />
-                <h3 className="text-2xl font-black tracking-tighter">Besoin d'aide ?</h3>
-                <p className="text-blue-100 font-medium">Recherchez n'importe quel symbole boursier pour obtenir des données en temps réel.</p>
+                <BarChart3 className="w-12 h-12 opacity-50 group-hover:scale-110 transition-transform" />
+                <h3 className="text-3xl font-black tracking-tighter">Analysez comme un pro.</h3>
+                <p className="text-blue-100 font-medium">Accédez aux données historiques complètes pour chaque symbole.</p>
               </div>
-              <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-blue-500 rounded-full opacity-50 blur-3xl"></div>
+              <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-3xl group-hover:scale-125 transition-transform"></div>
             </Card>
           </div>
         </div>
