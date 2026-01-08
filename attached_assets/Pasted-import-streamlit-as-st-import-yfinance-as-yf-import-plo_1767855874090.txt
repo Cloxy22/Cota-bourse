@@ -1,0 +1,68 @@
+import streamlit as st
+import yfinance as yf
+import plotly.graph_objects as go
+
+# Configuration de la page
+st.set_page_config(page_title="Mon Dashboard Boursier", layout="wide")
+
+st.title("📈 Analyseur d'Actions Interactif")
+
+# Liste des actions que tu veux surveiller
+tickers = ['AAPL', 'TSLA', 'GOOGL', 'AMZN', 'MSFT', 'BTC-USD']
+
+# Barre latérale pour choisir l'action
+st.sidebar.header("Options")
+selected_ticker = st.sidebar.selectbox("Sélectionne une bourse/action :", tickers)
+
+# Choix de la période
+period = st.sidebar.select_slider(
+    "Période de temps :",
+    options=['1mo', '3mo', '6mo', '1y', '2y', '5y'],
+    value='1y'
+)
+
+# Fonction pour charger les données
+@st.cache_data # Pour éviter de recharger à chaque clic
+def load_data(ticker, p):
+    df = yf.download(ticker, period=p)
+    return df
+
+st.subheader(f"Graphique de {selected_ticker}")
+
+try:
+    data = load_data(selected_ticker, period)
+
+    if not data.empty:
+        # Création du graphique en bougies (Candlestick)
+        fig = go.Figure(data=[go.Candlestick(
+            x=data.index,
+            open=data['Open'],
+            high=data['High'],
+            low=data['Low'],
+            close=data['Close'],
+            name=selected_ticker
+        )])
+
+        fig.update_layout(
+            template="plotly_dark",
+            xaxis_rangeslider_visible=False,
+            margin=dict(l=10, r=10, t=10, b=10)
+        )
+
+        # Affichage du graphique dans Streamlit
+        st.plotly_chart(fig, use_container_width=True)
+
+        # Affichage des statistiques rapides
+        col1, col2, col3 = st.columns(3)
+        last_price = data['Close'].iloc[-1]
+        change = last_price - data['Close'].iloc[-2]
+        
+        col1.metric("Prix Actuel", f"{last_price:.2f}$")
+        col2.metric("Variation (veille)", f"{change:.2f}$")
+        col3.metric("Volume", f"{data['Volume'].iloc[-1]:,}")
+
+    else:
+        st.error("Données non disponibles pour ce symbole.")
+
+except Exception as e:
+    st.error(f"Erreur lors du chargement : {e}")
