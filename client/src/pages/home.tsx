@@ -58,7 +58,7 @@ export default function Home() {
     document.addEventListener('touchstart', handleTouchStart, { passive: false });
 
     const handleResize = () => {
-      if (window.innerHeight < 500) {
+      if (window.innerHeight < 600) {
         setIsKeyboardOpen(true);
       } else {
         setIsKeyboardOpen(false);
@@ -90,6 +90,7 @@ export default function Home() {
 
   const toggleFavorite = (e: React.MouseEvent, symbol: string) => {
     e.stopPropagation();
+    e.preventDefault();
     if (!userEmail) return;
     
     const isAdding = !favorites.includes(symbol);
@@ -234,7 +235,7 @@ export default function Home() {
   }
 
   const BottomNav = () => (
-    <div className={`fixed bottom-0 left-0 right-0 z-50 px-4 pb-6 pt-2 bg-white border-t border-slate-100 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.05)] transition-transform duration-300 ${isKeyboardOpen ? 'translate-y-full' : 'translate-y-0'}`}>
+    <div className={`fixed bottom-0 left-0 right-0 z-[100] px-4 pb-6 pt-2 bg-white border-t border-slate-100 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)] transition-transform duration-300 ${isKeyboardOpen ? 'translate-y-full' : 'translate-y-0'}`}>
       <div className="max-w-md mx-auto flex justify-around items-center">
         {[
           { id: 'home', icon: HomeIcon, label: 'Accueil' },
@@ -258,17 +259,16 @@ export default function Home() {
   );
 
   const StockCard = ({ stock }: { stock: any }) => (
-    <button
-      key={stock.symbol}
+    <div
       onClick={() => setSelectedStock(stock.symbol)}
-      className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 hover:shadow-xl hover:scale-[1.05] transition-all group text-center flex flex-col items-center gap-2 relative"
+      className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 hover:shadow-xl hover:scale-[1.05] transition-all group text-center flex flex-col items-center gap-2 relative cursor-pointer"
       data-testid={`card-stock-${stock.symbol}`}
     >
       <button 
         onClick={(e) => toggleFavorite(e, stock.symbol)}
-        className="absolute top-2 right-2 p-1 hover:bg-slate-100 rounded-full transition-all z-10"
+        className="absolute top-2 right-2 p-1 hover:bg-slate-100 rounded-full transition-all z-20"
       >
-        <Heart className={`w-3.5 h-3.5 ${favorites.includes(stock.symbol) ? 'fill-rose-500 text-rose-500' : 'text-slate-300'}`} />
+        <Heart className={`w-4 h-4 ${favorites.includes(stock.symbol) ? 'fill-rose-500 text-rose-500' : 'text-slate-300'}`} />
       </button>
       <div className="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden border border-slate-50">
         <img 
@@ -285,7 +285,7 @@ export default function Home() {
           {stock.change >= 0 ? '+' : ''}{stock.changePercent?.toFixed(2)}%
         </div>
       </div>
-    </button>
+    </div>
   );
 
   if (selectedStock && quote) {
@@ -418,7 +418,7 @@ export default function Home() {
                 data-testid="input-search"
               />
               {searchResults && searchResults.length > 0 && (
-                <div className="absolute left-0 right-0 mt-2 border border-slate-100 rounded-xl divide-y divide-slate-50 overflow-hidden bg-white shadow-2xl z-[100]">
+                <div className="absolute left-0 right-0 mt-2 border border-slate-100 rounded-xl divide-y divide-slate-50 overflow-hidden bg-white shadow-2xl z-[150]">
                   {searchResults.map((stock: any) => (
                     <button
                       key={stock.symbol}
