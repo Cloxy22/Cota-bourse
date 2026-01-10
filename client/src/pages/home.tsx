@@ -148,7 +148,7 @@ export default function Home() {
             <div className="mx-auto bg-blue-100 p-3 rounded-full w-fit">
               <TrendingUp className="w-8 h-8 text-blue-600" />
             </div>
-            <CardTitle className="text-4xl font-black text-center text-slate-900 tracking-tighter uppercase">StockViewer</CardTitle>
+            <CardTitle className="text-4xl font-black text-center text-slate-900 tracking-tighter uppercase">Cota-bourse</CardTitle>
             <p className="text-center text-slate-500 text-lg font-medium italic">Analyseur d'Actions Interactif</p>
           </CardHeader>
           <CardContent className="space-y-6 pb-10">
@@ -347,7 +347,7 @@ export default function Home() {
             <div className="bg-blue-600 p-2 rounded-lg shadow-blue-200 shadow-lg">
               <TrendingUp className="w-5 h-5 text-white" />
             </div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tighter uppercase">STOCKVIEWER</h1>
+            <h1 className="text-xl font-black text-slate-900 tracking-tighter uppercase">COTA-BOURSE</h1>
           </div>
           <div className="flex items-center gap-4 flex-1 max-w-2xl justify-end">
             <div className="relative group flex-1 max-w-md">
