@@ -42,7 +42,6 @@ export default function Home() {
     if (savedUser) {
       setIsLoggedIn(true);
       setUserEmail(savedUser);
-      // Charger les favoris au démarrage pour l'utilisateur actif
       const userFavoritesKey = `favorites_${savedUser}`;
       const savedFavorites = localStorage.getItem(userFavoritesKey);
       if (savedFavorites) {
@@ -74,7 +73,6 @@ export default function Home() {
     setUserEmail(email);
     setIsLoggedIn(true);
     
-    // Règle 3 : Initialisation au Login - Chargement immédiat des favoris
     const userFavoritesKey = `favorites_${email}`;
     const savedFavorites = localStorage.getItem(userFavoritesKey);
     if (savedFavorites) {
@@ -85,7 +83,6 @@ export default function Home() {
   };
 
   const handleLogout = () => {
-    // Règle 2 : Persistance des données - Ne pas utiliser localStorage.clear()
     localStorage.removeItem("activeUser");
     setIsLoggedIn(false);
     setUserEmail("");
@@ -96,6 +93,30 @@ export default function Home() {
   const { data: popularStocks } = useQuery<any[]>({
     queryKey: ['/api/stocks/popular'],
     enabled: isLoggedIn
+  });
+
+  const { data: favoriteStocksData } = useQuery({
+    queryKey: ['/api/stocks/favorites-details', favorites],
+    queryFn: async () => {
+      if (!favorites.length) return [];
+      const results = await Promise.all(
+        favorites.map(async (symbol) => {
+          try {
+            const res = await fetch(`/api/stocks/quote/${symbol}`);
+            if (!res.ok) return null;
+            const data = await res.json();
+            return {
+              ...data,
+              logoUrl: `https://logo.clearbit.com/${data.symbol?.toLowerCase().split('-')[0]}.com`
+            };
+          } catch (err) {
+            return null;
+          }
+        })
+      );
+      return results.filter(Boolean);
+    },
+    enabled: isLoggedIn && currentView === 'favorites' && favorites.length > 0
   });
 
   const { data: searchResults } = useQuery({
@@ -176,6 +197,37 @@ export default function Home() {
         ))}
       </div>
     </div>
+  );
+
+  const StockCard = ({ stock }: { stock: any }) => (
+    <button
+      key={stock.symbol}
+      onClick={() => setSelectedStock(stock.symbol)}
+      className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 hover:shadow-xl hover:scale-[1.05] transition-all group text-center flex flex-col items-center gap-2 relative"
+      data-testid={`card-stock-${stock.symbol}`}
+    >
+      <button 
+        onClick={(e) => toggleFavorite(e, stock.symbol)}
+        className="absolute top-2 right-2 p-1 hover:bg-slate-100 rounded-full transition-all z-10"
+      >
+        <Heart className={`w-3.5 h-3.5 ${favorites.includes(stock.symbol) ? 'fill-rose-500 text-rose-500' : 'text-slate-300'}`} />
+      </button>
+      <div className="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden border border-slate-50">
+        <img 
+          src={stock.logoUrl || `https://logo.clearbit.com/${stock.symbol?.toLowerCase().split('-')[0]}.com`} 
+          alt={stock.symbol} 
+          className="w-6 h-6 object-contain" 
+          onError={(e) => { (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${stock.symbol}&background=random`; }} 
+        />
+      </div>
+      <div className="space-y-0.5">
+        <div className="font-black text-sm text-slate-900 tracking-tighter uppercase">{stock.symbol}</div>
+        <div className="font-black text-xs text-slate-900">{stock.price?.toFixed(2)} $</div>
+        <div className={`text-[10px] font-black ${stock.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+          {stock.change >= 0 ? '+' : ''}{stock.changePercent?.toFixed(2)}%
+        </div>
+      </div>
+    </button>
   );
 
   if (selectedStock && quote) {
@@ -283,9 +335,8 @@ export default function Home() {
     );
   }
 
-  // Règle 1 : Filtrage de la vue "Favoris"
   const stocksToDisplay = currentView === 'favorites' 
-    ? (popularStocks?.filter(s => favorites.includes(s.symbol)) || [])
+    ? favoriteStocksData
     : popularStocks;
 
   return (
@@ -374,29 +425,7 @@ export default function Home() {
               {stocksToDisplay && stocksToDisplay.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3">
                   {stocksToDisplay.map((stock: any) => (
-                    <button
-                      key={stock.symbol}
-                      onClick={() => setSelectedStock(stock.symbol)}
-                      className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 hover:shadow-xl hover:scale-[1.05] transition-all group text-center flex flex-col items-center gap-2 relative"
-                      data-testid={`card-popular-${stock.symbol}`}
-                    >
-                      <button 
-                        onClick={(e) => toggleFavorite(e, stock.symbol)}
-                        className="absolute top-2 right-2 p-1 hover:bg-slate-100 rounded-full transition-all z-10"
-                      >
-                        <Heart className={`w-3.5 h-3.5 ${favorites.includes(stock.symbol) ? 'fill-rose-500 text-rose-500' : 'text-slate-300'}`} />
-                      </button>
-                      <div className="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden border border-slate-50">
-                        <img src={stock.logoUrl} alt={stock.symbol} className="w-6 h-6 object-contain" onError={(e) => { (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${stock.symbol}&background=random`; }} />
-                      </div>
-                      <div className="space-y-0.5">
-                        <div className="font-black text-sm text-slate-900 tracking-tighter uppercase">{stock.symbol}</div>
-                        <div className="font-black text-xs text-slate-900">{stock.price?.toFixed(2)} $</div>
-                        <div className={`text-[10px] font-black ${stock.change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                          {stock.change >= 0 ? '+' : ''}{stock.changePercent?.toFixed(2)}%
-                        </div>
-                      </div>
-                    </button>
+                    <StockCard key={stock.symbol} stock={stock} />
                   ))}
                 </div>
               ) : (
