@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { 
   Search, 
   TrendingUp, 
-  Star, 
   LogOut, 
   TrendingDown, 
   BarChart3, 
@@ -14,7 +13,9 @@ import {
   ChevronLeft, 
   Home as HomeIcon, 
   Heart, 
-  Settings 
+  Settings,
+  Crown,
+  PlayCircle
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -26,6 +27,13 @@ import {
   AreaChart,
   Area
 } from "recharts";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type View = 'home' | 'favorites' | 'settings';
 
@@ -36,17 +44,50 @@ export default function Home() {
   const [selectedStock, setSelectedStock] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<View>('home');
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [isPremium, setIsPremium] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  // Optimisation Mobile: Gestion du clavier et zoom
+  useEffect(() => {
+    // Empêcher le zoom au double-clic
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('touchstart', handleTouchStart, { passive: false });
+
+    // Détecter l'ouverture du clavier
+    const handleResize = () => {
+      if (window.innerHeight < 500) {
+        setIsKeyboardOpen(true);
+      } else {
+        setIsKeyboardOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      document.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
 
   useEffect(() => {
     const savedUser = localStorage.getItem("activeUser");
     if (savedUser) {
       setIsLoggedIn(true);
       setUserEmail(savedUser);
-      const userFavoritesKey = `favorites_${savedUser}`;
+      // Règle 1: Clé Android sécurisée cota_android_favs_[email]
+      const userFavoritesKey = `cota_android_favs_${savedUser}`;
       const savedFavorites = localStorage.getItem(userFavoritesKey);
       if (savedFavorites) {
         setFavorites(JSON.parse(savedFavorites));
       }
+      
+      const premiumStatus = localStorage.getItem(`cota_premium_${savedUser}`);
+      setIsPremium(premiumStatus === 'true');
     }
   }, []);
 
@@ -54,13 +95,37 @@ export default function Home() {
     e.stopPropagation();
     if (!userEmail) return;
     
-    const userFavoritesKey = `favorites_${userEmail}`;
-    const newFavorites = favorites.includes(symbol)
-      ? favorites.filter(s => s !== symbol)
-      : [...favorites, symbol];
+    const isAdding = !favorites.includes(symbol);
+    
+    // Règle 2: Limitation Gratuit (3 favoris)
+    if (isAdding && !isPremium && favorites.length >= 3) {
+      setShowUpgradeModal(true);
+      return;
+    }
+
+    const userFavoritesKey = `cota_android_favs_${userEmail}`;
+    const newFavorites = isAdding
+      ? [...favorites, symbol]
+      : favorites.filter(s => s !== symbol);
     
     setFavorites(newFavorites);
     localStorage.setItem(userFavoritesKey, JSON.stringify(newFavorites));
+  };
+
+  const handleUpgrade = () => {
+    if (!userEmail) return;
+    localStorage.setItem(`cota_premium_${userEmail}`, 'true');
+    setIsPremium(true);
+    setShowUpgradeModal(false);
+  };
+
+  const handleWatchAd = () => {
+    // Simulation d'une publicité
+    alert("Publicité en cours... (Simulé)");
+    // Dans une vraie app, on ajouterait une place temporaire ou on permettrait l'ajout
+    // Pour l'instant, on débloque simplement la limite pour cet ajout
+    setIsPremium(true); 
+    setShowUpgradeModal(false);
   };
 
   const handleAuth = (e: React.FormEvent) => {
@@ -73,13 +138,12 @@ export default function Home() {
     setUserEmail(email);
     setIsLoggedIn(true);
     
-    const userFavoritesKey = `favorites_${email}`;
+    const userFavoritesKey = `cota_android_favs_${email}`;
     const savedFavorites = localStorage.getItem(userFavoritesKey);
-    if (savedFavorites) {
-      setFavorites(JSON.parse(savedFavorites));
-    } else {
-      setFavorites([]);
-    }
+    setFavorites(savedFavorites ? JSON.parse(savedFavorites) : []);
+    
+    const premiumStatus = localStorage.getItem(`cota_premium_${email}`);
+    setIsPremium(premiumStatus === 'true');
   };
 
   const handleLogout = () => {
@@ -88,6 +152,7 @@ export default function Home() {
     setUserEmail("");
     setFavorites([]);
     setCurrentView('home');
+    setIsPremium(false);
   };
 
   const { data: popularStocks } = useQuery<any[]>({
@@ -143,7 +208,7 @@ export default function Home() {
   if (!isLoggedIn) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50">
-        <Card className="w-full max-w-md mx-4 shadow-2xl border-0 bg-white">
+        <Card className="w-full max-w-md mx-4 shadow-2xl border-0 bg-white rounded-[2rem]">
           <CardHeader className="space-y-2 pb-8 pt-10">
             <div className="mx-auto bg-blue-100 p-3 rounded-full w-fit">
               <TrendingUp className="w-8 h-8 text-blue-600" />
@@ -176,7 +241,7 @@ export default function Home() {
   }
 
   const BottomNav = () => (
-    <div className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-6 pt-2 bg-white border-t border-slate-100 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.05)]">
+    <div className={`fixed bottom-0 left-0 right-0 z-50 px-4 pb-6 pt-2 bg-white border-t border-slate-100 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.05)] transition-transform duration-300 ${isKeyboardOpen ? 'translate-y-full' : 'translate-y-0'}`}>
       <div className="max-w-md mx-auto flex justify-around items-center">
         {[
           { id: 'home', icon: HomeIcon, label: 'Accueil' },
@@ -395,21 +460,24 @@ export default function Home() {
                   <div className="font-black text-slate-900">Utilisateur</div>
                   <div className="text-xs text-slate-400 font-bold uppercase tracking-widest">{userEmail}</div>
                 </div>
-                <div className="bg-blue-100 text-blue-600 px-4 py-2 rounded-full text-xs font-black uppercase tracking-tighter">Connecté</div>
+                <div className={`px-4 py-2 rounded-full text-xs font-black uppercase tracking-tighter ${isPremium ? 'bg-amber-100 text-amber-600' : 'bg-blue-100 text-blue-600'}`}>
+                  {isPremium ? 'Version PRO' : 'Version Gratuit'}
+                </div>
               </div>
+              
+              {!isPremium && (
+                <Button onClick={() => setShowUpgradeModal(true)} className="w-full h-14 bg-gradient-to-r from-amber-400 to-amber-600 text-white font-black uppercase tracking-tighter rounded-2xl shadow-lg shadow-amber-100 flex items-center justify-center gap-3">
+                  <Crown className="w-6 h-6" />
+                  Passer à Cota-Bourse PRO
+                </Button>
+              )}
+
               <div className="flex justify-between items-center p-6 rounded-3xl bg-slate-50 border border-slate-100">
                 <div>
                   <div className="font-black text-slate-900">Notifications</div>
                   <div className="text-xs text-slate-400 font-bold uppercase tracking-widest">Alertes de prix</div>
                 </div>
                 <div className="w-12 h-6 bg-blue-600 rounded-full relative"><div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></div></div>
-              </div>
-              <div className="flex justify-between items-center p-6 rounded-3xl bg-slate-50 border border-slate-100 opacity-50">
-                <div>
-                  <div className="font-black text-slate-900">Thème Sombre</div>
-                  <div className="text-xs text-slate-400 font-bold uppercase tracking-widest">Indisponible en Beta</div>
-                </div>
-                <div className="w-12 h-6 bg-slate-200 rounded-full relative"><div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full"></div></div>
               </div>
             </div>
           </Card>
@@ -421,6 +489,11 @@ export default function Home() {
                 <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
                   {currentView === 'favorites' ? 'VOS FAVORIS' : 'ACTIONS POPULAIRES'}
                 </h2>
+                {currentView === 'favorites' && !isPremium && (
+                  <span className="text-[10px] font-black bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full uppercase">
+                    {favorites.length}/3
+                  </span>
+                )}
               </div>
               {stocksToDisplay && stocksToDisplay.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3">
@@ -460,6 +533,36 @@ export default function Home() {
         )}
       </div>
       <BottomNav />
+
+      {/* Règle 2: Modal Android moderne pour Upgrade PRO / Pub */}
+      <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
+        <DialogContent className="sm:max-w-md bg-white rounded-[2.5rem] p-8 border-0 shadow-2xl overflow-hidden">
+          <div className="absolute -top-10 -right-10 w-40 h-40 bg-amber-100 rounded-full blur-3xl opacity-50"></div>
+          <DialogHeader className="space-y-4 text-center">
+            <div className="mx-auto bg-amber-100 p-4 rounded-3xl w-fit">
+              <Crown className="w-10 h-10 text-amber-600" />
+            </div>
+            <DialogTitle className="text-3xl font-black text-slate-900 tracking-tighter uppercase">Limite Atteinte !</DialogTitle>
+            <DialogDescription className="text-slate-500 font-bold uppercase text-xs tracking-widest">
+              Vous avez atteint la limite de 3 favoris pour la version gratuite.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 mt-8">
+            <Button onClick={handleUpgrade} className="h-16 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-black uppercase tracking-tighter rounded-2xl shadow-xl shadow-blue-100 flex items-center justify-center gap-3 transition-transform hover:scale-[1.02]">
+              <Crown className="w-6 h-6" />
+              Passer à Cota-Bourse PRO
+            </Button>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-100"></span></div>
+              <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-black tracking-widest">OU</span></div>
+            </div>
+            <Button onClick={handleWatchAd} variant="outline" className="h-16 border-2 border-slate-100 text-slate-700 font-black uppercase tracking-tighter rounded-2xl hover:bg-slate-50 flex items-center justify-center gap-3 transition-transform hover:scale-[1.02]">
+              <PlayCircle className="w-6 h-6 text-emerald-500" />
+              Regarder une pub (+1 place)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
