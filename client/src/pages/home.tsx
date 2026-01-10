@@ -42,13 +42,11 @@ export default function Home() {
     if (savedUser) {
       setIsLoggedIn(true);
       setUserEmail(savedUser);
-      // Load favorites scoped to user
+      // Règle 4: Chargement au démarrage pour le compte actif
       const userFavoritesKey = `favorites_${savedUser}`;
       const savedFavorites = localStorage.getItem(userFavoritesKey);
       if (savedFavorites) {
         setFavorites(JSON.parse(savedFavorites));
-      } else {
-        setFavorites([]);
       }
     }
   }, []);
@@ -57,12 +55,14 @@ export default function Home() {
     e.stopPropagation();
     if (!userEmail) return;
     
+    // Règle 2: Clés Uniques favorites_[email]
+    const userFavoritesKey = `favorites_${userEmail}`;
     const newFavorites = favorites.includes(symbol)
       ? favorites.filter(s => s !== symbol)
       : [...favorites, symbol];
     
     setFavorites(newFavorites);
-    localStorage.setItem(`favorites_${userEmail}`, JSON.stringify(newFavorites));
+    localStorage.setItem(userFavoritesKey, JSON.stringify(newFavorites));
   };
 
   const handleAuth = (e: React.FormEvent) => {
@@ -75,13 +75,18 @@ export default function Home() {
     setUserEmail(email);
     setIsLoggedIn(true);
     
-    // Switch favorites context on login
+    // Règle 3: Chargement immédiat des favoris au login
     const userFavoritesKey = `favorites_${email}`;
     const savedFavorites = localStorage.getItem(userFavoritesKey);
-    setFavorites(savedFavorites ? JSON.parse(savedFavorites) : []);
+    if (savedFavorites) {
+      setFavorites(JSON.parse(savedFavorites));
+    } else {
+      setFavorites([]);
+    }
   };
 
   const handleLogout = () => {
+    // Règle 1: Ne pas utiliser localStorage.clear()
     localStorage.removeItem("activeUser");
     setIsLoggedIn(false);
     setUserEmail("");
@@ -150,7 +155,6 @@ export default function Home() {
     );
   }
 
-  // --- Bottom Nav Bar ---
   const BottomNav = () => (
     <div className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-6 pt-2 bg-white border-t border-slate-100 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.05)]">
       <div className="max-w-md mx-auto flex justify-around items-center">
@@ -175,7 +179,6 @@ export default function Home() {
     </div>
   );
 
-  // --- Vue Détails ---
   if (selectedStock && quote) {
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-4 md:p-8 pb-32">
