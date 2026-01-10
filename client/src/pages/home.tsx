@@ -15,7 +15,8 @@ import {
   Heart, 
   Settings,
   Crown,
-  PlayCircle
+  PlayCircle,
+  Star
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -48,9 +49,7 @@ export default function Home() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
-  // Optimisation Mobile: Gestion du clavier et zoom
   useEffect(() => {
-    // Empêcher le zoom au double-clic
     const handleTouchStart = (e: TouchEvent) => {
       if (e.touches.length > 1) {
         e.preventDefault();
@@ -58,7 +57,6 @@ export default function Home() {
     };
     document.addEventListener('touchstart', handleTouchStart, { passive: false });
 
-    // Détecter l'ouverture du clavier
     const handleResize = () => {
       if (window.innerHeight < 500) {
         setIsKeyboardOpen(true);
@@ -79,7 +77,6 @@ export default function Home() {
     if (savedUser) {
       setIsLoggedIn(true);
       setUserEmail(savedUser);
-      // Règle 1: Clé Android sécurisée cota_android_favs_[email]
       const userFavoritesKey = `cota_android_favs_${savedUser}`;
       const savedFavorites = localStorage.getItem(userFavoritesKey);
       if (savedFavorites) {
@@ -97,7 +94,6 @@ export default function Home() {
     
     const isAdding = !favorites.includes(symbol);
     
-    // Règle 2: Limitation Gratuit (3 favoris)
     if (isAdding && !isPremium && favorites.length >= 3) {
       setShowUpgradeModal(true);
       return;
@@ -120,10 +116,7 @@ export default function Home() {
   };
 
   const handleWatchAd = () => {
-    // Simulation d'une publicité
     alert("Publicité en cours... (Simulé)");
-    // Dans une vraie app, on ajouterait une place temporaire ou on permettrait l'ajout
-    // Pour l'instant, on débloque simplement la limite pour cet ajout
     setIsPremium(true); 
     setShowUpgradeModal(false);
   };
@@ -534,7 +527,6 @@ export default function Home() {
       </div>
       <BottomNav />
 
-      {/* Règle 2: Modal Android moderne pour Upgrade PRO / Pub */}
       <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
         <DialogContent className="sm:max-w-md bg-white rounded-[2.5rem] p-8 border-0 shadow-2xl overflow-hidden">
           <div className="absolute -top-10 -right-10 w-40 h-40 bg-amber-100 rounded-full blur-3xl opacity-50"></div>
