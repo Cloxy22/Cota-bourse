@@ -42,7 +42,7 @@ export default function Home() {
     if (savedUser) {
       setIsLoggedIn(true);
       setUserEmail(savedUser);
-      // Règle 4: Chargement au démarrage pour le compte actif
+      // Charger les favoris au démarrage pour l'utilisateur actif
       const userFavoritesKey = `favorites_${savedUser}`;
       const savedFavorites = localStorage.getItem(userFavoritesKey);
       if (savedFavorites) {
@@ -55,7 +55,6 @@ export default function Home() {
     e.stopPropagation();
     if (!userEmail) return;
     
-    // Règle 2: Clés Uniques favorites_[email]
     const userFavoritesKey = `favorites_${userEmail}`;
     const newFavorites = favorites.includes(symbol)
       ? favorites.filter(s => s !== symbol)
@@ -75,7 +74,7 @@ export default function Home() {
     setUserEmail(email);
     setIsLoggedIn(true);
     
-    // Règle 3: Chargement immédiat des favoris au login
+    // Règle 3 : Initialisation au Login - Chargement immédiat des favoris
     const userFavoritesKey = `favorites_${email}`;
     const savedFavorites = localStorage.getItem(userFavoritesKey);
     if (savedFavorites) {
@@ -86,7 +85,7 @@ export default function Home() {
   };
 
   const handleLogout = () => {
-    // Règle 1: Ne pas utiliser localStorage.clear()
+    // Règle 2 : Persistance des données - Ne pas utiliser localStorage.clear()
     localStorage.removeItem("activeUser");
     setIsLoggedIn(false);
     setUserEmail("");
@@ -109,7 +108,7 @@ export default function Home() {
     enabled: isLoggedIn && searchQuery.length > 1
   });
 
-  const { data: quote, isLoading: isLoadingQuote } = useQuery({
+  const { data: quote } = useQuery({
     queryKey: ['/api/stocks/quote', selectedStock],
     queryFn: async () => {
       if (!selectedStock) return null;
@@ -284,8 +283,9 @@ export default function Home() {
     );
   }
 
+  // Règle 1 : Filtrage de la vue "Favoris"
   const stocksToDisplay = currentView === 'favorites' 
-    ? popularStocks?.filter(s => favorites.includes(s.symbol)) 
+    ? (popularStocks?.filter(s => favorites.includes(s.symbol)) || [])
     : popularStocks;
 
   return (
