@@ -57,17 +57,26 @@ export default function Home() {
     };
     document.addEventListener('touchstart', handleTouchStart, { passive: false });
 
+    // Option B: Détection du clavier via Resize Observer + Focus/Blur
     const handleResize = () => {
-      if (window.innerHeight < 600) {
-        setIsKeyboardOpen(true);
+      // Sur Android, le clavier réduit la hauteur du viewport
+      if (window.visualViewport) {
+        setIsKeyboardOpen(window.visualViewport.height < window.innerHeight * 0.8);
       } else {
-        setIsKeyboardOpen(false);
+        setIsKeyboardOpen(window.innerHeight < 500);
       }
     };
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', handleResize);
+    }
     window.addEventListener('resize', handleResize);
 
     return () => {
       document.removeEventListener('touchstart', handleTouchStart);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', handleResize);
+      }
       window.removeEventListener('resize', handleResize);
     };
   }, []);
@@ -201,7 +210,7 @@ export default function Home() {
 
   if (!isLoggedIn) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-50">
+      <div className="flex items-center justify-center min-h-[100svh] bg-slate-50 overflow-hidden">
         <Card className="w-full max-w-md mx-4 shadow-2xl border-0 bg-white rounded-[2rem]">
           <CardHeader className="space-y-2 pb-8 pt-10">
             <div className="mx-auto bg-blue-100 p-3 rounded-full w-fit">
@@ -235,7 +244,7 @@ export default function Home() {
   }
 
   const BottomNav = () => (
-    <div className={`fixed bottom-0 left-0 right-0 z-[100] px-4 pb-6 pt-2 bg-white border-t border-slate-100 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)] transition-transform duration-300 ${isKeyboardOpen ? 'translate-y-full' : 'translate-y-0'}`}>
+    <div className={`fixed bottom-0 left-0 right-0 z-[200] px-4 pb-6 pt-2 bg-white border-t border-slate-100 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)] transition-transform duration-200 ${isKeyboardOpen ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}`}>
       <div className="max-w-md mx-auto flex justify-around items-center">
         {[
           { id: 'home', icon: HomeIcon, label: 'Accueil' },
@@ -290,7 +299,7 @@ export default function Home() {
 
   if (selectedStock && quote) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-4 md:p-8 pb-32">
+      <div className="min-h-[100svh] bg-slate-50 text-slate-900 font-sans p-4 md:p-8 pb-32 overflow-y-auto">
         <div className="max-w-7xl mx-auto space-y-6">
           <Button 
             variant="ghost" 
@@ -398,7 +407,7 @@ export default function Home() {
     : popularStocks;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-4 md:p-6 pb-40">
+    <div className="min-h-[100svh] bg-slate-50 text-slate-900 font-sans p-4 md:p-6 pb-40 overflow-y-auto">
       <div className="max-w-7xl mx-auto space-y-6">
         <header className="flex justify-between items-center gap-3 flex-wrap bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 text-blue-600">
@@ -415,6 +424,16 @@ export default function Home() {
                 className="pl-9 h-10 bg-slate-50 border-slate-100 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 rounded-xl transition-all font-bold text-xs"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => {
+                  // Option B: Cacher quand focus
+                  if (window.innerWidth < 768) setIsKeyboardOpen(true);
+                }}
+                onBlur={() => {
+                  // Option B: Réapparaître quand blur
+                  if (window.innerWidth < 768) {
+                    setTimeout(() => setIsKeyboardOpen(false), 200);
+                  }
+                }}
                 data-testid="input-search"
               />
               {searchResults && searchResults.length > 0 && (
