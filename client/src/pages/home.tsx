@@ -42,36 +42,51 @@ export default function Home() {
     if (savedUser) {
       setIsLoggedIn(true);
       setUserEmail(savedUser);
-    }
-    const savedFavorites = localStorage.getItem("favorites");
-    if (savedFavorites) {
-      setFavorites(JSON.parse(savedFavorites));
+      // Load favorites scoped to user
+      const userFavoritesKey = `favorites_${savedUser}`;
+      const savedFavorites = localStorage.getItem(userFavoritesKey);
+      if (savedFavorites) {
+        setFavorites(JSON.parse(savedFavorites));
+      } else {
+        setFavorites([]);
+      }
     }
   }, []);
 
   const toggleFavorite = (e: React.MouseEvent, symbol: string) => {
     e.stopPropagation();
+    if (!userEmail) return;
+    
     const newFavorites = favorites.includes(symbol)
       ? favorites.filter(s => s !== symbol)
       : [...favorites, symbol];
+    
     setFavorites(newFavorites);
-    localStorage.setItem("favorites", JSON.stringify(newFavorites));
+    localStorage.setItem(`favorites_${userEmail}`, JSON.stringify(newFavorites));
   };
 
   const handleAuth = (e: React.FormEvent) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget as HTMLFormElement);
-    const email = formData.get("email") as string;
+    const email = (formData.get("email") as string)?.toLowerCase();
     if (!email) return;
+    
     localStorage.setItem("activeUser", email);
     setUserEmail(email);
     setIsLoggedIn(true);
+    
+    // Switch favorites context on login
+    const userFavoritesKey = `favorites_${email}`;
+    const savedFavorites = localStorage.getItem(userFavoritesKey);
+    setFavorites(savedFavorites ? JSON.parse(savedFavorites) : []);
   };
 
   const handleLogout = () => {
     localStorage.removeItem("activeUser");
     setIsLoggedIn(false);
     setUserEmail("");
+    setFavorites([]);
+    setCurrentView('home');
   };
 
   const { data: popularStocks } = useQuery<any[]>({
@@ -137,8 +152,8 @@ export default function Home() {
 
   // --- Bottom Nav Bar ---
   const BottomNav = () => (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-md z-50">
-      <div className="bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl rounded-3xl p-2 flex justify-around items-center">
+    <div className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-6 pt-2 bg-white border-t border-slate-100 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.05)]">
+      <div className="max-w-md mx-auto flex justify-around items-center">
         {[
           { id: 'home', icon: HomeIcon, label: 'Accueil' },
           { id: 'favorites', icon: Heart, label: 'Favoris' },
@@ -150,10 +165,10 @@ export default function Home() {
               setCurrentView(item.id as View);
               setSelectedStock(null);
             }}
-            className={`flex flex-col items-center gap-1 p-2 transition-all rounded-2xl flex-1 ${currentView === item.id ? 'text-blue-600' : 'text-slate-400 hover:bg-slate-50'}`}
+            className={`flex flex-col items-center gap-1.5 p-2 transition-all flex-1 ${currentView === item.id ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
           >
-            <item.icon className={`w-6 h-6 ${currentView === item.id ? 'fill-blue-600/10' : ''}`} />
-            <span className="text-[10px] font-black uppercase tracking-tighter">{item.label}</span>
+            <item.icon className={`w-6 h-6 ${currentView === item.id ? 'fill-blue-600/10 stroke-[2.5px]' : 'stroke-[2px]'}`} />
+            <span className={`text-[10px] font-black uppercase tracking-widest ${currentView === item.id ? 'opacity-100' : 'opacity-70'}`}>{item.label}</span>
           </button>
         ))}
       </div>
@@ -168,10 +183,10 @@ export default function Home() {
           <Button 
             variant="ghost" 
             onClick={() => setSelectedStock(null)} 
-            className="flex items-center gap-2 font-black text-slate-500 hover:text-blue-600 p-0 hover:bg-transparent"
+            className="flex items-center gap-2 font-black text-slate-500 hover:text-blue-600 p-0 hover:bg-transparent uppercase text-xs tracking-widest"
             data-testid="button-back"
           >
-            <ChevronLeft className="w-6 h-6" />
+            <ChevronLeft className="w-5 h-5" />
             RETOUR
           </Button>
 
@@ -271,7 +286,7 @@ export default function Home() {
     : popularStocks;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-4 md:p-6 pb-32">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-4 md:p-6 pb-40">
       <div className="max-w-7xl mx-auto space-y-6">
         <header className="flex justify-between items-center gap-3 flex-wrap bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 text-blue-600">
@@ -310,8 +325,9 @@ export default function Home() {
                 </div>
               )}
             </div>
-            <Button variant="ghost" size="sm" onClick={handleLogout} className="text-slate-500 font-bold hover:text-rose-600 hover:bg-rose-50 rounded-xl h-10" data-testid="button-logout">
-              <LogOut className="w-4 h-4" />
+            <Button variant="ghost" size="sm" onClick={handleLogout} className="text-slate-500 font-bold hover:text-rose-600 hover:bg-rose-50 rounded-xl h-10 uppercase text-[10px] tracking-widest" data-testid="button-logout">
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
             </Button>
           </div>
         </header>
@@ -320,6 +336,13 @@ export default function Home() {
           <Card className="border-0 shadow-xl rounded-[2rem] bg-white p-8">
             <h2 className="text-3xl font-black tracking-tighter uppercase mb-6">Paramètres</h2>
             <div className="space-y-6">
+              <div className="flex justify-between items-center p-6 rounded-3xl bg-slate-50 border border-slate-100">
+                <div>
+                  <div className="font-black text-slate-900">Utilisateur</div>
+                  <div className="text-xs text-slate-400 font-bold uppercase tracking-widest">{userEmail}</div>
+                </div>
+                <div className="bg-blue-100 text-blue-600 px-4 py-2 rounded-full text-xs font-black uppercase tracking-tighter">Connecté</div>
+              </div>
               <div className="flex justify-between items-center p-6 rounded-3xl bg-slate-50 border border-slate-100">
                 <div>
                   <div className="font-black text-slate-900">Notifications</div>
@@ -375,7 +398,9 @@ export default function Home() {
                 </div>
               ) : (
                 <div className="p-12 text-center bg-white rounded-3xl border border-dashed border-slate-200">
-                  <p className="text-slate-400 font-black uppercase tracking-widest text-xs">Aucun favori pour le moment</p>
+                  <p className="text-slate-400 font-black uppercase tracking-widest text-[10px]">
+                    {currentView === 'favorites' ? 'AUCUN FAVORI POUR LE MOMENT' : 'CHARGEMENT DES DONNÉES...'}
+                  </p>
                 </div>
               )}
             </section>
@@ -394,7 +419,7 @@ export default function Home() {
                 <Card className="border-0 shadow-xl rounded-[2rem] bg-white p-6 flex items-center justify-center text-slate-400 border-dashed border-2 border-slate-100">
                   <div className="text-center space-y-2">
                     <Info className="w-8 h-8 mx-auto opacity-20" />
-                    <p className="text-xs font-black uppercase tracking-widest">Sélectionnez une action pour voir les détails</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest">SÉLECTIONNEZ UNE ACTION POUR VOIR LES DÉTAILS</p>
                   </div>
                 </Card>
               </section>
