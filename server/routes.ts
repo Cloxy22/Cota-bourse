@@ -12,6 +12,10 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  app.get("/", (_req, res) => {
+    res.status(200).send("OK");
+  });
+
   app.get(api.auth.me.path, async (req, res) => {
     const username = (req.headers['x-replit-user-name'] as string) || "Guest";
     let user = await storage.getUserByUsername(username);
