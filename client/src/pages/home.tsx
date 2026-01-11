@@ -210,30 +210,30 @@ export default function Home() {
 
   if (!isLoggedIn) {
     return (
-      <div className="flex items-center justify-center min-h-[100svh] bg-slate-50 overflow-hidden">
-        <Card className="w-full max-w-md mx-4 shadow-2xl border-0 bg-white rounded-[2rem]">
+      <div className="flex items-center justify-center min-h-[100svh] bg-white overflow-hidden">
+        <Card className="w-full max-w-md mx-4 shadow-xl border-0 bg-white rounded-[2rem]">
           <CardHeader className="space-y-2 pb-8 pt-10">
-            <div className="mx-auto bg-blue-100 p-3 rounded-full w-fit">
+            <div className="mx-auto bg-blue-50 p-3 rounded-full w-fit">
               <TrendingUp className="w-8 h-8 text-blue-600" />
             </div>
             <CardTitle className="text-4xl font-black text-center text-slate-900 tracking-tighter uppercase">Cota-bourse</CardTitle>
-            <p className="text-center text-slate-500 text-lg font-medium italic">Analyseur d'Actions Interactif</p>
+            <p className="text-center text-slate-400 text-lg font-medium italic">Analyseur d'Actions Interactif</p>
           </CardHeader>
           <CardContent className="space-y-6 pb-10">
             <form onSubmit={handleAuth} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-slate-700 font-bold ml-1 uppercase text-xs tracking-widest">Adresse Email</Label>
+                <Label htmlFor="email" className="text-slate-500 font-bold ml-1 uppercase text-xs tracking-widest">Adresse Email</Label>
                 <Input 
                   id="email" 
                   name="email" 
                   type="email" 
                   placeholder="VOTRE@EMAIL.COM" 
                   required 
-                  className="h-14 bg-slate-50 border-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-lg rounded-xl shadow-inner transition-all uppercase placeholder:opacity-50"
+                  className="h-14 bg-white border-slate-100 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-lg rounded-xl transition-all uppercase placeholder:opacity-30"
                   data-testid="input-email" 
                 />
               </div>
-              <Button type="submit" className="w-full h-14 text-xl font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-lg shadow-blue-200 transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-tighter" data-testid="button-login">
+              <Button type="submit" className="w-full h-14 text-xl font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-lg shadow-blue-100 transition-all hover:scale-[1.01] active:scale-[0.99] uppercase tracking-tighter" data-testid="button-login">
                 Accéder au Dashboard
               </Button>
             </form>
