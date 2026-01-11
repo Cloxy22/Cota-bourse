@@ -12,6 +12,10 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  app.get("/", (_req, res) => {
+    res.status(200).send("OK");
+  });
+
   app.get("/api/health", (_req, res) => {
     res.status(200).send("OK");
   });
