@@ -36,10 +36,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import landingImg from "@assets/De_connexion__20260110_141521_0000_1768135692470.png";
+
 type View = 'home' | 'favorites' | 'settings';
 
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [showAuthForm, setShowAuthForm] = useState(false);
   const [userEmail, setUserEmail] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStock, setSelectedStock] = useState<string | null>(null);
@@ -209,8 +212,51 @@ export default function Home() {
   });
 
   if (!isLoggedIn) {
+    if (!showAuthForm) {
+      return (
+        <div 
+          className="min-h-[100svh] w-full bg-cover bg-center flex flex-col items-center justify-center relative px-4"
+          style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url(${landingImg})` }}
+        >
+          <div className="max-w-4xl w-full text-center space-y-8 animate-in fade-in zoom-in duration-700">
+            <h1 className="text-5xl md:text-7xl font-black text-white tracking-tighter uppercase drop-shadow-2xl leading-tight">
+              Investissez <br />
+              <span className="text-blue-400">en Bourse</span> en Ligne
+            </h1>
+            <p className="text-xl md:text-2xl text-white/90 font-bold tracking-tight uppercase drop-shadow-lg">
+              Tradez les actions, indices et devises
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+              <Button 
+                onClick={() => setShowAuthForm(true)}
+                className="h-16 px-10 text-xl font-black bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-xl shadow-2xl transition-all hover:scale-105 active:scale-95 uppercase tracking-tighter border-b-4 border-green-800"
+                data-testid="button-open-account"
+              >
+                Ouvrir un Compte
+              </Button>
+              <Button 
+                variant="outline"
+                className="h-16 px-10 text-xl font-black bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-md rounded-xl shadow-2xl transition-all hover:scale-105 active:scale-95 uppercase tracking-tighter"
+              >
+                En Savoir Plus
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <div className="flex items-center justify-center min-h-[100svh] bg-white overflow-hidden">
+      <div className="flex items-center justify-center min-h-[100svh] bg-white overflow-hidden relative">
+        <Button 
+          variant="ghost" 
+          onClick={() => setShowAuthForm(false)}
+          className="absolute top-4 left-4 font-black text-slate-400 hover:text-blue-600 uppercase text-xs tracking-widest"
+        >
+          <ChevronLeft className="w-5 h-5 mr-1" />
+          Retour
+        </Button>
         <Card className="w-full max-w-md mx-4 shadow-xl border-0 bg-white rounded-[2rem]">
           <CardHeader className="space-y-2 pb-8 pt-10">
             <div className="mx-auto bg-blue-50 p-3 rounded-full w-fit">
