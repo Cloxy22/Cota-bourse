@@ -2,16 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import * as yfModule from 'yahoo-finance2';
-
-const yahooFinance: any = (yfModule as any).default || yfModule;
-
-let yf: any = yahooFinance;
-if (typeof yahooFinance === 'function') {
-  yf = new yahooFinance();
-} else if (yahooFinance && typeof yahooFinance.YahooFinance === 'function') {
-  yf = new yahooFinance.YahooFinance();
-}
+import yahooFinance from 'yahoo-finance2';
 
 export async function registerRoutes(
   httpServer: Server,
@@ -31,7 +22,7 @@ export async function registerRoutes(
 
   app.get('/api/stocks/search/:query', async (req, res) => {
     try {
-      const results = await yf.search(req.params.query);
+      const results: any = await (yahooFinance as any).search(req.params.query);
       const stocks = (results.quotes || [])
         .map((q: any) => ({
           symbol: q.symbol,
@@ -50,11 +41,21 @@ export async function registerRoutes(
   app.get('/api/stocks/quote/:symbol', async (req, res) => {
     try {
       const symbol = req.params.symbol;
-      const quote = await yf.quote(symbol);
-      const history = await yf.historical(symbol, {
-        period1: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
-        period2: new Date(),
-      });
+      const quote: any = await (yahooFinance as any).quote(symbol);
+      
+      let history = [];
+      try {
+        const historyData: any = await (yahooFinance as any).historical(symbol, {
+          period1: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
+          period2: new Date(),
+        });
+        history = (historyData || []).map((h: any) => ({
+          date: h.date instanceof Date ? h.date.toISOString() : h.date,
+          price: h.close
+        }));
+      } catch (histErr) {
+        console.warn(`Could not fetch history for ${symbol}:`, histErr);
+      }
 
       res.json({
         symbol: quote.symbol,
@@ -66,10 +67,7 @@ export async function registerRoutes(
         previousClose: quote.regularMarketPreviousClose,
         open: quote.regularMarketOpen,
         marketCap: quote.marketCap,
-        history: (history || []).map((h: any) => ({
-          date: h.date instanceof Date ? h.date.toISOString() : h.date,
-          price: h.close
-        }))
+        history
       });
     } catch (err: any) {
       console.error("Quote error:", err);
@@ -80,7 +78,7 @@ export async function registerRoutes(
   app.get(api.stocks.popular.path, async (req, res) => {
     try {
       const POPULAR = ["AAPL", "TSLA", "MSFT", "AMZN", "GOOGL", "NVDA", "BTC-USD", "SPG"];
-      const quotes = await Promise.all(POPULAR.map(s => yf.quote(s).catch(() => null)));
+      const quotes = await Promise.all(POPULAR.map(s => (yahooFinance as any).quote(s).catch(() => null)));
       res.json(quotes.filter(Boolean).map((q: any) => ({
         symbol: q.symbol,
         price: q.regularMarketPrice,
