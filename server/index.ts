@@ -68,7 +68,7 @@ app.use((req, res, next) => {
   try {
     // Only register routes in development or if build is complete
     // In production, serveStatic will handle root, health check handles pings
-    await registerRoutes(httpServer, app);
+    //await registerRoutes(httpServer, app);
   } catch (err) {
     console.error("Failed to register routes:", err);
   }
