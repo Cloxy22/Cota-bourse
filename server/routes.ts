@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import yahooFinanceModule from 'yahoo-finance2';
 
-// In ESM, yahoo-finance2 is a default export that contains the YahooFinance class
+// Ensure we have the correct YahooFinance class from the module
 const YahooFinance = (yahooFinanceModule as any).YahooFinance || yahooFinanceModule;
 const yahooFinance = new YahooFinance();
 
