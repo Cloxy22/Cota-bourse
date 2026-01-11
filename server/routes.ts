@@ -22,7 +22,7 @@ export async function registerRoutes(
 
   app.get('/api/stocks/search/:query', async (req, res) => {
     try {
-      const results: any = await (yahooFinance as any).search(req.params.query);
+      const results: any = await yahooFinance.search(req.params.query);
       const stocks = (results.quotes || [])
         .map((q: any) => ({
           symbol: q.symbol,
@@ -41,15 +41,15 @@ export async function registerRoutes(
   app.get('/api/stocks/quote/:symbol', async (req, res) => {
     try {
       const symbol = req.params.symbol;
-      const quote: any = await (yahooFinance as any).quote(symbol);
+      const quote: any = await yahooFinance.quote(symbol);
       
       let history = [];
       try {
-        const historyData: any = await (yahooFinance as any).historical(symbol, {
+        const historyData: any = await yahooFinance.chart(symbol, {
           period1: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
           period2: new Date(),
         });
-        history = (historyData || []).map((h: any) => ({
+        history = (historyData.quotes || []).map((h: any) => ({
           date: h.date instanceof Date ? h.date.toISOString() : h.date,
           price: h.close
         }));
@@ -78,7 +78,7 @@ export async function registerRoutes(
   app.get(api.stocks.popular.path, async (req, res) => {
     try {
       const POPULAR = ["AAPL", "TSLA", "MSFT", "AMZN", "GOOGL", "NVDA", "BTC-USD", "SPG"];
-      const quotes = await Promise.all(POPULAR.map(s => (yahooFinance as any).quote(s).catch(() => null)));
+      const quotes = await Promise.all(POPULAR.map(s => yahooFinance.quote(s).catch(() => null)));
       res.json(quotes.filter(Boolean).map((q: any) => ({
         symbol: q.symbol,
         price: q.regularMarketPrice,
