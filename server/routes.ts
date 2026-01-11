@@ -2,7 +2,11 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import yahooFinance from 'yahoo-finance2';
+import yahooFinanceModule from 'yahoo-finance2';
+
+// In ESM, yahoo-finance2 is a default export that contains the YahooFinance class
+const YahooFinance = (yahooFinanceModule as any).YahooFinance || yahooFinanceModule;
+const yahooFinance = new YahooFinance();
 
 export async function registerRoutes(
   httpServer: Server,
