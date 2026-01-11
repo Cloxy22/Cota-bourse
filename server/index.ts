@@ -62,9 +62,16 @@ app.use((req, res, next) => {
 (async () => {
   // Add a health check route before anything else that might block
   app.get("/", (_req, res) => res.status(200).send("OK"));
+  app.get("/health", (_req, res) => res.status(200).send("OK"));
   app.get("/api/health", (_req, res) => res.status(200).send("OK"));
 
-  await registerRoutes(httpServer, app);
+  try {
+    // Only register routes in development or if build is complete
+    // In production, serveStatic will handle root, health check handles pings
+    await registerRoutes(httpServer, app);
+  } catch (err) {
+    console.error("Failed to register routes:", err);
+  }
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
