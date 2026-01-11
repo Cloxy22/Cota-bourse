@@ -60,6 +60,10 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Add a health check route before anything else that might block
+  app.get("/", (_req, res) => res.status(200).send("OK"));
+  app.get("/api/health", (_req, res) => res.status(200).send("OK"));
+
   await registerRoutes(httpServer, app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
